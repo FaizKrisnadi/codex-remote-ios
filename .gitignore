@@ -1,0 +1,23 @@
+.DS_Store
+build/
+DerivedData/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcuserstate
+*.swp
+*.swo
+*.tmp
+.idea/
+.vscode/
+
+# Local environment and secrets
+.env
+.env.*
+*.pem
+*.p12
+*.key
+*.mobileprovision
+*.cer
+*.crt
+*.jks
+*.keystore
