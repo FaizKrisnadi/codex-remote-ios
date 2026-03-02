@@ -26,6 +26,7 @@ final class BridgeController {
     private var isManualDisconnect = false
     private var focusedThreadID: String?
     private var blockedThreadIDs: Set<String> = []
+    private let artifactParser = ArtifactParser()
 
     init(
         config: BridgeConfig,
@@ -496,6 +497,7 @@ final class BridgeController {
                 id: last.id,
                 role: .assistant,
                 content: last.content + delta,
+                artifacts: last.artifacts,
                 createdAt: last.createdAt
             )
             messages[messages.count - 1] = merged
@@ -988,82 +990,30 @@ final class BridgeController {
     private func parseTurnItems(_ items: [RPCValue]) -> [BridgeMessage] {
         var messages: [BridgeMessage] = []
         for item in items {
-            let itemType = normalizedType(item["type"]?.stringValue)
-
-            if itemType == "usermessage" {
-                let merged = extractText(from: item)
-                guard !merged.isEmpty else { continue }
-
-                messages.append(
-                    BridgeMessage(
-                        id: item["id"]?.stringValue ?? UUID().uuidString,
-                        role: .user,
-                        content: merged,
-                        createdAt: timestamp()
-                    )
-                )
-                continue
+            let itemID = item["id"]?.stringValue ?? UUID().uuidString
+            let role = parseMessageRole(item)
+            var text = extractText(from: item)
+            if text.isEmpty {
+                text = artifactParser.fallbackContent(for: item) ?? ""
             }
+            guard !text.isEmpty else { continue }
 
-            if itemType == "agentmessage" || itemType == "assistantmessage" {
-                let text = extractText(from: item)
-                guard !text.isEmpty else { continue }
-
-                messages.append(
-                    BridgeMessage(
-                        id: item["id"]?.stringValue ?? UUID().uuidString,
-                        role: .assistant,
-                        content: text,
-                        createdAt: timestamp()
-                    )
-                )
-                continue
-            }
-
-            let roleRaw = normalizedType(
-                item["role"]?.stringValue ??
-                item["author"]?.stringValue
+            let artifacts = artifactParser.parseArtifacts(
+                item: item,
+                role: role,
+                content: text,
+                seedID: itemID
             )
-            if roleRaw.contains("assistant") || roleRaw.contains("agent") {
-                let text = extractText(from: item)
-                guard !text.isEmpty else { continue }
 
-                messages.append(
-                    BridgeMessage(
-                        id: item["id"]?.stringValue ?? UUID().uuidString,
-                        role: .assistant,
-                        content: text,
-                        createdAt: timestamp()
-                    )
+            messages.append(
+                BridgeMessage(
+                    id: itemID,
+                    role: role,
+                    content: text,
+                    artifacts: artifacts,
+                    createdAt: messageTimestamp(from: item)
                 )
-                continue
-            }
-
-            if roleRaw.contains("user") {
-                let text = extractText(from: item)
-                guard !text.isEmpty else { continue }
-
-                messages.append(
-                    BridgeMessage(
-                        id: item["id"]?.stringValue ?? UUID().uuidString,
-                        role: .user,
-                        content: text,
-                        createdAt: timestamp()
-                    )
-                )
-                continue
-            }
-
-            if let toolSummary = toolLikeMessage(item) {
-                messages.append(
-                    BridgeMessage(
-                        id: item["id"]?.stringValue ?? UUID().uuidString,
-                        role: .system,
-                        content: toolSummary,
-                        createdAt: timestamp()
-                    )
-                )
-            }
+            )
         }
 
         return messages
@@ -1073,30 +1023,28 @@ final class BridgeController {
         var messages: [BridgeMessage] = []
 
         for item in rawItems {
-            let text = extractText(from: item)
+            let itemID = item["id"]?.stringValue ?? UUID().uuidString
+            let role = parseMessageRole(item)
+            var text = extractText(from: item)
+            if text.isEmpty {
+                text = artifactParser.fallbackContent(for: item) ?? ""
+            }
             guard !text.isEmpty else { continue }
 
-            let roleRaw = normalizedType(
-                item["role"]?.stringValue ??
-                item["author"]?.stringValue ??
-                item["type"]?.stringValue
+            let artifacts = artifactParser.parseArtifacts(
+                item: item,
+                role: role,
+                content: text,
+                seedID: itemID
             )
-
-            let role: BridgeMessageRole
-            if roleRaw.contains("assistant") || roleRaw.contains("agent") {
-                role = .assistant
-            } else if roleRaw.contains("system") || roleRaw.contains("tool") {
-                role = .system
-            } else {
-                role = .user
-            }
 
             messages.append(
                 BridgeMessage(
-                    id: item["id"]?.stringValue ?? UUID().uuidString,
+                    id: itemID,
                     role: role,
                     content: text,
-                    createdAt: timestamp()
+                    artifacts: artifacts,
+                    createdAt: messageTimestamp(from: item)
                 )
             )
         }
@@ -1152,42 +1100,41 @@ final class BridgeController {
         }
     }
 
-    private func toolLikeMessage(_ item: RPCValue) -> String? {
+    private func parseMessageRole(_ item: RPCValue) -> BridgeMessageRole {
         let itemType = normalizedType(item["type"]?.stringValue)
-
-        if itemType == "commandexecution" {
-            let command = item["command"]?.stringValue ?? "command"
-            let status = normalizedType(item["status"]?.stringValue)
-            if status == "failed" || status == "error" {
-                return "Command failed: \(command)"
-            }
-            return "Ran command: \(command)"
+        if itemType == "usermessage" {
+            return .user
+        }
+        if itemType == "agentmessage" || itemType == "assistantmessage" {
+            return .assistant
+        }
+        if itemType == "commandexecution" ||
+            itemType == "mcptoolcall" ||
+            itemType == "filechange" ||
+            itemType == "websearch" {
+            return .system
         }
 
-        if itemType == "mcptoolcall" {
-            let server = item["server"]?.stringValue ?? "server"
-            let tool = item["tool"]?.stringValue ?? "tool"
-            return "Called tool: \(server)/\(tool)"
+        let roleRaw = normalizedType(
+            item["role"]?.stringValue ??
+            item["author"]?.stringValue ??
+            item["type"]?.stringValue
+        )
+        if roleRaw.contains("assistant") || roleRaw.contains("agent") {
+            return .assistant
         }
-
-        if itemType == "filechange" {
-            return "Applied file changes"
+        if roleRaw.contains("system") || roleRaw.contains("tool") {
+            return .system
         }
+        return .user
+    }
 
-        if itemType == "websearch" {
-            let query = item["query"]?.stringValue ?? "query"
-            return "Web search: \(query)"
-        }
-
-        if itemType == "enteredreviewmode" {
-            return "Entered review mode"
-        }
-
-        if itemType == "exitedreviewmode" {
-            return "Exited review mode"
-        }
-
-        return nil
+    private func messageTimestamp(from item: RPCValue) -> String {
+        item["createdAt"]?.stringValue ??
+        item["created_at"]?.stringValue ??
+        item["timestamp"]?.stringValue ??
+        item["ts"]?.stringValue ??
+        timestamp()
     }
 
     private func parseApprovals(_ payload: RPCValue) -> [PendingApproval] {
