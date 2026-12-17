@@ -1,5 +1,5 @@
 import Foundation
-import UserNotifications
+@preconcurrency import UserNotifications
 
 actor ApprovalNotificationManager {
     private let center = UNUserNotificationCenter.current()
