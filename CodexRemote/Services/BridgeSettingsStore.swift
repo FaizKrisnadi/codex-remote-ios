@@ -2,8 +2,11 @@ import Foundation
 
 struct BridgeSettingsStore {
     private let defaults: UserDefaults
-    private let keychainService = "com.example.codexremote.bridge"
-    private let tokenAccount = "bridge-token"
+    private let keychainService: String
+    private let tokenAccount: String
+    private let saveSecret: (String, String, String) throws -> Void
+    private let loadSecret: (String, String) -> String?
+    private let deleteSecret: (String, String) -> Void
 
     private enum Keys {
         static let baseURL = "bridge.baseURL"
@@ -12,14 +15,26 @@ struct BridgeSettingsStore {
         static let biometricLockEnabled = "bridge.biometricLockEnabled"
     }
 
-    init(defaults: UserDefaults = .standard) {
+    init(
+        defaults: UserDefaults = .standard,
+        keychainService: String = "com.example.codexremote.bridge",
+        tokenAccount: String = "bridge-token",
+        saveSecret: @escaping (String, String, String) throws -> Void = KeychainStore.save,
+        loadSecret: @escaping (String, String) -> String? = KeychainStore.load,
+        deleteSecret: @escaping (String, String) -> Void = KeychainStore.delete
+    ) {
         self.defaults = defaults
+        self.keychainService = keychainService
+        self.tokenAccount = tokenAccount
+        self.saveSecret = saveSecret
+        self.loadSecret = loadSecret
+        self.deleteSecret = deleteSecret
     }
 
     func loadConfig() -> BridgeConfig? {
         guard let rawURL = defaults.string(forKey: Keys.baseURL),
               let url = BridgeURL.normalize(rawURL),
-              let token = KeychainStore.load(service: keychainService, account: tokenAccount),
+              let token = loadSecret(keychainService, tokenAccount),
               !token.isEmpty else {
             return nil
         }
@@ -28,13 +43,15 @@ struct BridgeSettingsStore {
     }
 
     func saveConfig(_ config: BridgeConfig) throws {
+        // Persist token to Keychain first so UserDefaults is never left pointing
+        // to a new bridge URL if Keychain persistence fails.
+        try saveSecret(config.token, keychainService, tokenAccount)
         defaults.set(config.baseURL.absoluteString, forKey: Keys.baseURL)
-        try KeychainStore.save(config.token, service: keychainService, account: tokenAccount)
     }
 
     func clearConfig() {
         defaults.removeObject(forKey: Keys.baseURL)
-        KeychainStore.delete(service: keychainService, account: tokenAccount)
+        deleteSecret(keychainService, tokenAccount)
     }
 
     func loadReadOnlyMode() -> Bool {

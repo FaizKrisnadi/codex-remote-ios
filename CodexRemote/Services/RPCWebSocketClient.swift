@@ -1,10 +1,11 @@
 import Foundation
 
 actor RPCWebSocketClient {
-    enum ClientError: LocalizedError {
+    enum ClientError: LocalizedError, Equatable {
         case invalidRequestPayload
         case disconnected
         case connectionFailed
+        case insecurePublicTransport
         case serverError(code: Int, message: String)
 
         var errorDescription: String? {
@@ -15,6 +16,8 @@ actor RPCWebSocketClient {
                 return "Bridge websocket is disconnected."
             case .connectionFailed:
                 return "Bridge websocket connection failed."
+            case .insecurePublicTransport:
+                return "Cleartext WebSocket connections are blocked for non-private hosts. Use wss:// or a private LAN / Tailscale address."
             case .serverError(let code, let message):
                 return "RPC \(code): \(message)"
             }
@@ -23,6 +26,7 @@ actor RPCWebSocketClient {
 
     private let baseURL: URL
     private let token: String
+    private let connectTimeoutSeconds: TimeInterval
 
     private var session: URLSession?
     private var task: URLSessionWebSocketTask?
@@ -33,9 +37,10 @@ actor RPCWebSocketClient {
     private var notificationContinuation: AsyncStream<RPCNotification>.Continuation?
     private var notificationStreamStorage: AsyncStream<RPCNotification>?
 
-    init(baseURL: URL, token: String) {
+    init(baseURL: URL, token: String, connectTimeoutSeconds: TimeInterval = 15) {
         self.baseURL = baseURL
         self.token = token
+        self.connectTimeoutSeconds = connectTimeoutSeconds
     }
 
     func notifications() -> AsyncStream<RPCNotification> {
@@ -60,6 +65,10 @@ actor RPCWebSocketClient {
             return
         }
 
+        if BridgeURL.isCleartextDisallowed(for: baseURL) {
+            throw ClientError.insecurePublicTransport
+        }
+
         let websocketURL = BridgeURL.webSocketURL(from: baseURL)
         var urlRequest = URLRequest(url: websocketURL)
         // Use generous timeouts because thread/read can legitimately be heavy.
@@ -69,7 +78,7 @@ actor RPCWebSocketClient {
         let configuration = URLSessionConfiguration.default
         configuration.timeoutIntervalForRequest = 600
         configuration.timeoutIntervalForResource = 3600
-        configuration.waitsForConnectivity = true
+        configuration.waitsForConnectivity = false
         let session = URLSession(configuration: configuration)
         let task = session.webSocketTask(with: urlRequest)
         // Historical thread/read payloads can exceed URLSession's default cap.
@@ -83,7 +92,11 @@ actor RPCWebSocketClient {
         }
 
         do {
-            _ = try await request(method: "bridge/health/read", params: nil)
+            _ = try await requestWithTimeout(
+                method: "bridge/health/read",
+                params: nil,
+                timeoutSeconds: connectTimeoutSeconds
+            )
         } catch {
             await disconnect()
             throw error
@@ -110,6 +123,8 @@ actor RPCWebSocketClient {
             throw ClientError.disconnected
         }
 
+        try Task.checkCancellation()
+
         let id = String(nextRequestID)
         nextRequestID += 1
 
@@ -127,15 +142,48 @@ actor RPCWebSocketClient {
             throw ClientError.invalidRequestPayload
         }
 
-        return try await withCheckedThrowingContinuation { continuation in
-            pending[id] = continuation
-            task.send(.string(text)) { [weak self] error in
-                if let error {
-                    Task {
-                        await self?.resumePending(id: id, result: .failure(error))
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                if Task.isCancelled {
+                    continuation.resume(throwing: CancellationError())
+                    return
+                }
+                pending[id] = continuation
+                task.send(.string(text)) { [weak self] error in
+                    if let error {
+                        Task {
+                            await self?.resumePending(id: id, result: .failure(error))
+                        }
                     }
                 }
             }
+        } onCancel: {
+            Task {
+                await self.cancelPending(id: id)
+            }
+        }
+    }
+
+    private func requestWithTimeout(
+        method: String,
+        params: RPCValue?,
+        timeoutSeconds: TimeInterval
+    ) async throws -> RPCValue {
+        try await withThrowingTaskGroup(of: RPCValue.self) { group in
+            group.addTask {
+                try await self.request(method: method, params: params)
+            }
+            group.addTask {
+                let nanoseconds = UInt64(max(0.1, timeoutSeconds) * 1_000_000_000)
+                try await Task.sleep(nanoseconds: nanoseconds)
+                throw URLError(.timedOut)
+            }
+
+            guard let first = try await group.next() else {
+                throw ClientError.connectionFailed
+            }
+            group.cancelAll()
+            return first
         }
     }
 
@@ -228,6 +276,10 @@ actor RPCWebSocketClient {
             return value.stringValue
         }
         return nil
+    }
+
+    private func cancelPending(id: String) {
+        resumePending(id: id, result: .failure(CancellationError()))
     }
 
     private func resumePending(id: String, result: Result<RPCValue, Error>) {

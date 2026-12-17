@@ -23,6 +23,13 @@ final class BridgeController {
     private let onApprovalResolved: ((String) -> Void)?
     private var activeStreamingThreadIDs: Set<String> = []
     private var reconnectTask: Task<Void, Never>?
+    private var threadLoadTasks: [String: Task<Void, Never>] = [:]
+    private var threadLoadTokens: [String: UUID] = [:]
+    private var threadLoadWantsFullHistory: [String: Bool] = [:]
+    private var refreshThreadsTask: Task<Void, Never>?
+    private var refreshThreadsToken: UUID?
+    private var refreshApprovalsTask: Task<Void, Never>?
+    private var refreshApprovalsToken: UUID?
     private var isManualDisconnect = false
     private var focusedThreadID: String?
     private var blockedThreadIDs: Set<String> = []
@@ -72,6 +79,19 @@ final class BridgeController {
         reconnectTask = nil
         notificationsTask?.cancel()
         notificationsTask = nil
+        refreshThreadsTask?.cancel()
+        refreshThreadsTask = nil
+        refreshThreadsToken = nil
+        refreshApprovalsTask?.cancel()
+        refreshApprovalsTask = nil
+        refreshApprovalsToken = nil
+
+        for task in threadLoadTasks.values {
+            task.cancel()
+        }
+        threadLoadTasks.removeAll()
+        threadLoadTokens.removeAll()
+        threadLoadWantsFullHistory.removeAll()
 
         if let client {
             await client.disconnect()
@@ -83,6 +103,9 @@ final class BridgeController {
     }
 
     func setFocusedThread(_ threadID: String?) {
+        if focusedThreadID != threadID {
+            errorMessage = nil
+        }
         focusedThreadID = threadID
     }
 
@@ -222,13 +245,55 @@ final class BridgeController {
     }
 
     func loadThread(threadID: String, attemptFullHistory: Bool = true) async {
+        scheduleThreadReload(threadID: threadID, attemptFullHistory: attemptFullHistory)
+        if let task = threadLoadTasks[threadID] {
+            await task.value
+        }
+    }
+
+    private func scheduleThreadReload(threadID: String, attemptFullHistory: Bool) {
+        let effectiveFullHistory = attemptFullHistory || (threadLoadWantsFullHistory[threadID] ?? false)
+        threadLoadTasks[threadID]?.cancel()
+
+        let token = UUID()
+        threadLoadTokens[threadID] = token
+        threadLoadWantsFullHistory[threadID] = effectiveFullHistory
+
+        threadLoadTasks[threadID] = Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.performLoadThread(
+                threadID: threadID,
+                attemptFullHistory: effectiveFullHistory,
+                token: token
+            )
+        }
+    }
+
+    private func performLoadThread(
+        threadID: String,
+        attemptFullHistory: Bool,
+        token: UUID
+    ) async {
+        defer {
+            if threadLoadTokens[threadID] == token {
+                threadLoadTasks.removeValue(forKey: threadID)
+                threadLoadWantsFullHistory.removeValue(forKey: threadID)
+            }
+        }
+
         // Always load lightweight snapshot first so UI stays responsive.
         do {
             let lightweight = try await readThread(threadID: threadID, includeTurns: false)
+            guard !Task.isCancelled, threadLoadTokens[threadID] == token else { return }
             if let detail = parseThreadDetail(lightweight) {
                 applyThreadDetailUpdate(detail, source: .lightweight)
             }
+            if !attemptFullHistory {
+                errorMessage = nil
+            }
         } catch {
+            guard !Task.isCancelled, threadLoadTokens[threadID] == token else { return }
+            if error is CancellationError { return }
             handleError(error)
             return
         }
@@ -239,14 +304,19 @@ final class BridgeController {
 
         do {
             let response = try await readThread(threadID: threadID, includeTurns: true)
+            guard !Task.isCancelled, threadLoadTokens[threadID] == token else { return }
 
             if let detail = parseThreadDetail(response) {
                 applyThreadDetailUpdate(detail, source: .full)
             }
+            errorMessage = nil
         } catch {
+            guard !Task.isCancelled, threadLoadTokens[threadID] == token else { return }
+            if error is CancellationError { return }
             if isMaterializationGapError(error) || isLargeMessageError(error) || isRequestTimedOutError(error) {
                 do {
                     let fallback = try await readThread(threadID: threadID, includeTurns: false)
+                    guard !Task.isCancelled, threadLoadTokens[threadID] == token else { return }
                     if let detail = parseThreadDetail(fallback) {
                         applyThreadDetailUpdate(detail, source: .lightweight)
                         if isLargeMessageError(error) {
@@ -257,6 +327,8 @@ final class BridgeController {
                         return
                     }
                 } catch {
+                    guard !Task.isCancelled, threadLoadTokens[threadID] == token else { return }
+                    if error is CancellationError { return }
                     handleError(error)
                     return
                 }
@@ -296,6 +368,8 @@ final class BridgeController {
             effort: normalizedEffort
         )
         let resolvedCWD = resolveThreadCwd(threadID: threadID)
+        errorMessage = nil
+        let optimisticMessageID = appendUserEcho(threadID: threadID, text: trimmed)
 
         do {
             // Older or unloaded threads often need resume before turn/start.
@@ -310,11 +384,12 @@ final class BridgeController {
                 cwd: resolvedCWD
             )
 
-            appendUserEcho(threadID: threadID, text: trimmed)
             blockedThreadIDs.remove(threadID)
+            errorMessage = nil
             await refreshThreads()
             return true
         } catch {
+            removeMessage(id: optimisticMessageID, from: threadID)
             let message = error.localizedDescription.lowercased()
             if message.contains("thread not found") {
                 blockedThreadIDs.insert(threadID)
@@ -388,7 +463,7 @@ final class BridgeController {
         if isAssistantDeltaNotification(notification.method) {
             guard let params = notification.params,
                   let threadID = extractThreadID(params),
-                  let delta = extractAssistantDelta(from: params),
+                  let delta = Self.extractAssistantDelta(from: params),
                   !delta.isEmpty else {
                 return
             }
@@ -410,9 +485,7 @@ final class BridgeController {
                 }
             }
 
-            Task {
-                await self.refreshApprovals()
-            }
+            scheduleRefreshApprovals()
             return
         }
 
@@ -426,24 +499,20 @@ final class BridgeController {
 
         if notification.method == "turn/completed" {
             let threadID = notification.params.flatMap(extractThreadID)
-            Task {
-                await self.refreshThreads()
-                if let threadID {
-                    activeStreamingThreadIDs.remove(threadID)
-                    await self.loadThread(threadID: threadID, attemptFullHistory: true)
-                }
+            scheduleRefreshThreads()
+            if let threadID {
+                activeStreamingThreadIDs.remove(threadID)
+                scheduleThreadReload(threadID: threadID, attemptFullHistory: true)
             }
             return
         }
 
         if notification.method == "turn/failed" || notification.method == "turn/cancelled" {
             let threadID = notification.params.flatMap(extractThreadID)
-            if let threadID { activeStreamingThreadIDs.remove(threadID) }
-            Task {
-                await self.refreshThreads()
-                if let threadID {
-                    await self.loadThread(threadID: threadID, attemptFullHistory: true)
-                }
+            scheduleRefreshThreads()
+            if let threadID {
+                activeStreamingThreadIDs.remove(threadID)
+                scheduleThreadReload(threadID: threadID, attemptFullHistory: true)
             }
             return
         }
@@ -453,20 +522,50 @@ final class BridgeController {
             let status = extractThreadStatus(notification.params)
             let shouldLoadFullHistory = (status.map(isTerminalStatus) ?? false) ||
                 (threadID.map { activeStreamingThreadIDs.contains($0) } ?? false)
-            Task {
-                await self.refreshThreads()
-                if let threadID {
-                    if shouldLoadFullHistory {
-                        activeStreamingThreadIDs.remove(threadID)
-                    }
-                    await self.loadThread(threadID: threadID, attemptFullHistory: shouldLoadFullHistory)
+            scheduleRefreshThreads()
+            if let threadID {
+                if shouldLoadFullHistory {
+                    activeStreamingThreadIDs.remove(threadID)
                 }
+                scheduleThreadReload(threadID: threadID, attemptFullHistory: shouldLoadFullHistory)
             }
         }
     }
 
-    private func appendUserEcho(threadID: String, text: String) {
+    private func scheduleRefreshThreads() {
+        refreshThreadsTask?.cancel()
+        let token = UUID()
+        refreshThreadsToken = token
+        refreshThreadsTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer {
+                if self.refreshThreadsToken == token {
+                    self.refreshThreadsTask = nil
+                }
+            }
+            await self.refreshThreads()
+        }
+    }
+
+    private func scheduleRefreshApprovals() {
+        refreshApprovalsTask?.cancel()
+        let token = UUID()
+        refreshApprovalsToken = token
+        refreshApprovalsTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer {
+                if self.refreshApprovalsToken == token {
+                    self.refreshApprovalsTask = nil
+                }
+            }
+            await self.refreshApprovals()
+        }
+    }
+
+    @discardableResult
+    private func appendUserEcho(threadID: String, text: String) -> String {
         var detail = threadDetails[threadID] ?? placeholderThreadDetail(threadID: threadID)
+        let messageID = UUID().uuidString
 
         detail = BridgeThreadDetail(
             id: detail.id,
@@ -474,7 +573,7 @@ final class BridgeController {
             status: detail.status,
             messages: detail.messages + [
                 BridgeMessage(
-                    id: UUID().uuidString,
+                    id: messageID,
                     role: .user,
                     content: text,
                     createdAt: timestamp()
@@ -485,9 +584,25 @@ final class BridgeController {
         )
 
         threadDetails[threadID] = detail
+        return messageID
     }
 
-    private func appendAssistantDelta(threadID: String, delta: String) {
+    private func removeMessage(id: String, from threadID: String) {
+        guard let detail = threadDetails[threadID] else { return }
+        let filtered = detail.messages.filter { $0.id != id }
+        guard filtered.count != detail.messages.count else { return }
+
+        threadDetails[threadID] = BridgeThreadDetail(
+            id: detail.id,
+            title: detail.title,
+            status: detail.status,
+            messages: filtered,
+            updatedAt: detail.updatedAt,
+            cwd: detail.cwd
+        )
+    }
+
+    func appendAssistantDelta(threadID: String, delta: String) {
         activeStreamingThreadIDs.insert(threadID)
         var detail = threadDetails[threadID] ?? placeholderThreadDetail(threadID: threadID)
 
@@ -666,12 +781,12 @@ final class BridgeController {
     }
 
     private func isAssistantDeltaNotification(_ method: String) -> Bool {
-        let normalized = normalizedType(method)
+        let normalized = Self.normalizedType(method)
         return normalized == "itemagentmessagedelta" ||
             normalized == "itemassistantmessagedelta"
     }
 
-    private func extractAssistantDelta(from params: RPCValue) -> String? {
+    nonisolated static func extractAssistantDelta(from params: RPCValue) -> String? {
         let candidates: [String?] = [
             params["delta"]?.stringValue,
             params["text"]?.stringValue,
@@ -679,12 +794,18 @@ final class BridgeController {
             params["message"]?["text"]?.stringValue
         ]
 
+        var hasDeltaField = false
         for candidate in candidates {
-            if let candidate = candidate?
-                .trimmingCharacters(in: .whitespacesAndNewlines),
-               !candidate.isEmpty {
-                return candidate
+            if let candidate {
+                hasDeltaField = true
+                if !candidate.isEmpty {
+                    return candidate
+                }
             }
+        }
+
+        if hasDeltaField {
+            return nil
         }
 
         let fallback = extractText(from: params)
@@ -821,7 +942,7 @@ final class BridgeController {
     }
 
     private func isTerminalStatus(_ status: String) -> Bool {
-        let normalized = normalizedType(status)
+        let normalized = Self.normalizedType(status)
         return normalized.contains("completed") ||
             normalized.contains("idle") ||
             normalized.contains("failed") ||
@@ -830,6 +951,9 @@ final class BridgeController {
     }
 
     private func handleError(_ error: Error) {
+        if error is CancellationError {
+            return
+        }
         errorMessage = error.localizedDescription
         if case RPCWebSocketClient.ClientError.disconnected = error {
             connectionState = .failed(error.localizedDescription)
@@ -992,7 +1116,7 @@ final class BridgeController {
         for item in items {
             let itemID = item["id"]?.stringValue ?? UUID().uuidString
             let role = parseMessageRole(item)
-            var text = extractText(from: item)
+            var text = Self.extractText(from: item)
             if text.isEmpty {
                 text = artifactParser.fallbackContent(for: item) ?? ""
             }
@@ -1025,7 +1149,7 @@ final class BridgeController {
         for item in rawItems {
             let itemID = item["id"]?.stringValue ?? UUID().uuidString
             let role = parseMessageRole(item)
-            var text = extractText(from: item)
+            var text = Self.extractText(from: item)
             if text.isEmpty {
                 text = artifactParser.fallbackContent(for: item) ?? ""
             }
@@ -1052,7 +1176,7 @@ final class BridgeController {
         return messages
     }
 
-    private func extractText(from value: RPCValue) -> String {
+    nonisolated private static func extractText(from value: RPCValue) -> String {
         var parts: [String] = []
 
         if let text = value["text"]?.stringValue, !text.isEmpty {
@@ -1081,7 +1205,7 @@ final class BridgeController {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private func extractTextFromContentArray(_ contentItems: [RPCValue]) -> [String] {
+    nonisolated private static func extractTextFromContentArray(_ contentItems: [RPCValue]) -> [String] {
         contentItems.compactMap { content -> String? in
             let type = normalizedType(content["type"]?.stringValue)
             switch type {
@@ -1101,7 +1225,7 @@ final class BridgeController {
     }
 
     private func parseMessageRole(_ item: RPCValue) -> BridgeMessageRole {
-        let itemType = normalizedType(item["type"]?.stringValue)
+        let itemType = Self.normalizedType(item["type"]?.stringValue)
         if itemType == "usermessage" {
             return .user
         }
@@ -1115,7 +1239,7 @@ final class BridgeController {
             return .system
         }
 
-        let roleRaw = normalizedType(
+        let roleRaw = Self.normalizedType(
             item["role"]?.stringValue ??
             item["author"]?.stringValue ??
             item["type"]?.stringValue
@@ -1214,7 +1338,7 @@ final class BridgeController {
         value["msg"]?["thread_id"]?.stringValue
     }
 
-    private func normalizedType(_ value: String?) -> String {
+    nonisolated private static func normalizedType(_ value: String?) -> String {
         guard let value else { return "" }
         return value
             .lowercased()

@@ -18,7 +18,21 @@
 		88F0D01E6DDF673AFFB89A3C /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8F000162A66CE0C1484237D /* AppModel.swift */; };
 		9305E6A78592037EF05DFE36 /* ApprovalsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCFD92C5A150BBAD831D5AB9 /* ApprovalsView.swift */; };
 		A023EBD4EF9FF5F9218A7D88 /* BridgeSettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EFF24431718CE83FBB4ACAC /* BridgeSettingsStore.swift */; };
+		B10000010000000000000001 /* ArtifactParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000000001 /* ArtifactParser.swift */; };
+		B10000010000000000000002 /* HTMLArtifactSanitizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000000002 /* HTMLArtifactSanitizer.swift */; };
+		B10000010000000000000003 /* ArtifactDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000000003 /* ArtifactDetailView.swift */; };
+		B10000010000000000000004 /* ArtifactEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000000004 /* ArtifactEditorView.swift */; };
+		B10000010000000000000005 /* HTMLArtifactPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000000005 /* HTMLArtifactPreview.swift */; };
+		B10000010000000000000006 /* ArtifactCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000000006 /* ArtifactCardView.swift */; };
+		B10000010000000000000007 /* CodeSnippetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000000007 /* CodeSnippetView.swift */; };
+		B10000010000000000000008 /* CommandChipRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000000008 /* CommandChipRow.swift */; };
+		B10000010000000000000009 /* DiffSnippetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000000009 /* DiffSnippetView.swift */; };
 		B11D2262FC40455829C6BA75 /* BridgeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 321975FFEB2026FC40FE477B /* BridgeController.swift */; };
+		B20000010000000000000001 /* ArtifactParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000001 /* ArtifactParserTests.swift */; };
+		B20000010000000000000002 /* BridgeControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000002 /* BridgeControllerTests.swift */; };
+		B20000010000000000000003 /* BridgeURLTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000003 /* BridgeURLTests.swift */; };
+		B20000010000000000000004 /* HTMLArtifactSanitizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000004 /* HTMLArtifactSanitizerTests.swift */; };
+		B20000010000000000000005 /* RPCValueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000005 /* RPCValueTests.swift */; };
 		C5AD2DAA98912DBBAE09D8B4 /* BridgeModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2633AAD1F0F6DC93703CED5 /* BridgeModels.swift */; };
 		CE4B2299A21F42EC42D977DC /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56148E608488FA0ED9BDF295 /* KeychainStore.swift */; };
 		E40CD8AF5A821107D17DC933 /* ConnectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F6BB5CD4931C35CD7FBDD2C /* ConnectView.swift */; };
@@ -26,6 +40,16 @@
 		EB157ECD8D5CD2F313743E29 /* RPCWebSocketClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30938CB8A5F7621FD8CC3F8 /* RPCWebSocketClient.swift */; };
 		EB8FABDA48C76D62191CA439 /* SessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC1D487AC1D3800C01E5CC83 /* SessionView.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		E20000010000000000000003 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 123073DF2A1E467EE83C90DF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5C6152924FE6EC6FE4049E1E;
+			remoteInfo = CodexRemote;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		020D6DD9577F856AD1864D4E /* RPCValue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RPCValue.swift; sourceTree = "<group>"; };
@@ -39,11 +63,26 @@
 		8F6BB5CD4931C35CD7FBDD2C /* ConnectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectView.swift; sourceTree = "<group>"; };
 		931D397A123BE8BC337A24E9 /* ApprovalNotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApprovalNotificationManager.swift; sourceTree = "<group>"; };
 		9BB72342BFFE8EC0698C1D18 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		A10000010000000000000001 /* ArtifactParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtifactParser.swift; sourceTree = "<group>"; };
+		A10000010000000000000002 /* HTMLArtifactSanitizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLArtifactSanitizer.swift; sourceTree = "<group>"; };
+		A10000010000000000000003 /* ArtifactDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtifactDetailView.swift; sourceTree = "<group>"; };
+		A10000010000000000000004 /* ArtifactEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtifactEditorView.swift; sourceTree = "<group>"; };
+		A10000010000000000000005 /* HTMLArtifactPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLArtifactPreview.swift; sourceTree = "<group>"; };
+		A10000010000000000000006 /* ArtifactCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtifactCardView.swift; sourceTree = "<group>"; };
+		A10000010000000000000007 /* CodeSnippetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeSnippetView.swift; sourceTree = "<group>"; };
+		A10000010000000000000008 /* CommandChipRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandChipRow.swift; sourceTree = "<group>"; };
+		A10000010000000000000009 /* DiffSnippetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiffSnippetView.swift; sourceTree = "<group>"; };
+		A20000010000000000000001 /* ArtifactParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtifactParserTests.swift; sourceTree = "<group>"; };
+		A20000010000000000000002 /* BridgeControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeControllerTests.swift; sourceTree = "<group>"; };
+		A20000010000000000000003 /* BridgeURLTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeURLTests.swift; sourceTree = "<group>"; };
+		A20000010000000000000004 /* HTMLArtifactSanitizerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLArtifactSanitizerTests.swift; sourceTree = "<group>"; };
+		A20000010000000000000005 /* RPCValueTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RPCValueTests.swift; sourceTree = "<group>"; };
 		A7F783306EC9F71DC0403112 /* ThreadDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThreadDetailView.swift; sourceTree = "<group>"; };
 		B30938CB8A5F7621FD8CC3F8 /* RPCWebSocketClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RPCWebSocketClient.swift; sourceTree = "<group>"; };
 		B8F000162A66CE0C1484237D /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		BCFD92C5A150BBAD831D5AB9 /* ApprovalsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApprovalsView.swift; sourceTree = "<group>"; };
 		CCEF6C78EF83FD609E33D2BC /* BridgeURL.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeURL.swift; sourceTree = "<group>"; };
+		D20000010000000000000001 /* CodexRemoteTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CodexRemoteTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D2633AAD1F0F6DC93703CED5 /* BridgeModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeModels.swift; sourceTree = "<group>"; };
 		EC1D487AC1D3800C01E5CC83 /* SessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionView.swift; sourceTree = "<group>"; };
 		F6C01C7EC77E19B927C5E72B /* CodexRemoteApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexRemoteApp.swift; sourceTree = "<group>"; };
@@ -63,6 +102,8 @@
 		5208BDFB1DB8FEC37E7C4D01 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				C10000010000000000000001 /* Artifact */,
+				C10000010000000000000002 /* Components */,
 				BCFD92C5A150BBAD831D5AB9 /* ApprovalsView.swift */,
 				8F6BB5CD4931C35CD7FBDD2C /* ConnectView.swift */,
 				3D76AE167CB5CC5B35245E34 /* RootView.swift */,
@@ -86,6 +127,7 @@
 			isa = PBXGroup;
 			children = (
 				87E3E9BC06AA82C3710B1920 /* CodexRemote */,
+				C10000010000000000000003 /* CodexRemoteTests */,
 				CA7B3B413DBEC4A5D2B2B3C3 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -102,10 +144,12 @@
 			isa = PBXGroup;
 			children = (
 				931D397A123BE8BC337A24E9 /* ApprovalNotificationManager.swift */,
+				A10000010000000000000001 /* ArtifactParser.swift */,
 				560E22191D1F95840588FAB0 /* BiometricAuthManager.swift */,
 				321975FFEB2026FC40FE477B /* BridgeController.swift */,
 				5EFF24431718CE83FBB4ACAC /* BridgeSettingsStore.swift */,
 				CCEF6C78EF83FD609E33D2BC /* BridgeURL.swift */,
+				A10000010000000000000002 /* HTMLArtifactSanitizer.swift */,
 				56148E608488FA0ED9BDF295 /* KeychainStore.swift */,
 				020D6DD9577F856AD1864D4E /* RPCValue.swift */,
 				B30938CB8A5F7621FD8CC3F8 /* RPCWebSocketClient.swift */,
@@ -125,10 +169,44 @@
 			path = CodexRemote;
 			sourceTree = "<group>";
 		};
+		C10000010000000000000001 /* Artifact */ = {
+			isa = PBXGroup;
+			children = (
+				A10000010000000000000003 /* ArtifactDetailView.swift */,
+				A10000010000000000000004 /* ArtifactEditorView.swift */,
+				A10000010000000000000005 /* HTMLArtifactPreview.swift */,
+			);
+			path = Artifact;
+			sourceTree = "<group>";
+		};
+		C10000010000000000000002 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				A10000010000000000000006 /* ArtifactCardView.swift */,
+				A10000010000000000000007 /* CodeSnippetView.swift */,
+				A10000010000000000000008 /* CommandChipRow.swift */,
+				A10000010000000000000009 /* DiffSnippetView.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		C10000010000000000000003 /* CodexRemoteTests */ = {
+			isa = PBXGroup;
+			children = (
+				A20000010000000000000001 /* ArtifactParserTests.swift */,
+				A20000010000000000000002 /* BridgeControllerTests.swift */,
+				A20000010000000000000003 /* BridgeURLTests.swift */,
+				A20000010000000000000004 /* HTMLArtifactSanitizerTests.swift */,
+				A20000010000000000000005 /* RPCValueTests.swift */,
+			);
+			path = CodexRemoteTests;
+			sourceTree = "<group>";
+		};
 		CA7B3B413DBEC4A5D2B2B3C3 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				FA7C5D102DC860D73AE1ADE9 /* CodexRemote.app */,
+				D20000010000000000000001 /* CodexRemoteTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -154,6 +232,24 @@
 			productReference = FA7C5D102DC860D73AE1ADE9 /* CodexRemote.app */;
 			productType = "com.apple.product-type.application";
 		};
+		E20000010000000000000001 /* CodexRemoteTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F20000010000000000000003 /* Build configuration list for PBXNativeTarget "CodexRemoteTests" */;
+			buildPhases = (
+				E20000010000000000000002 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				E20000010000000000000004 /* PBXTargetDependency */,
+			);
+			name = CodexRemoteTests;
+			packageProductDependencies = (
+			);
+			productName = CodexRemoteTests;
+			productReference = D20000010000000000000001 /* CodexRemoteTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -165,6 +261,10 @@
 				TargetAttributes = {
 					5C6152924FE6EC6FE4049E1E = {
 						ProvisioningStyle = Automatic;
+					};
+					E20000010000000000000001 = {
+						ProvisioningStyle = Automatic;
+						TestTargetID = 5C6152924FE6EC6FE4049E1E;
 					};
 				};
 			};
@@ -183,6 +283,7 @@
 			projectRoot = "";
 			targets = (
 				5C6152924FE6EC6FE4049E1E /* CodexRemote */,
+				E20000010000000000000001 /* CodexRemoteTests */,
 			);
 		};
 /* End PBXProject section */
@@ -206,13 +307,22 @@
 				88F0D01E6DDF673AFFB89A3C /* AppModel.swift in Sources */,
 				5741A633803431F4330D5946 /* ApprovalNotificationManager.swift in Sources */,
 				9305E6A78592037EF05DFE36 /* ApprovalsView.swift in Sources */,
+				B10000010000000000000006 /* ArtifactCardView.swift in Sources */,
+				B10000010000000000000003 /* ArtifactDetailView.swift in Sources */,
+				B10000010000000000000004 /* ArtifactEditorView.swift in Sources */,
+				B10000010000000000000001 /* ArtifactParser.swift in Sources */,
 				1F8B54043BC3A489DF648AF7 /* BiometricAuthManager.swift in Sources */,
 				B11D2262FC40455829C6BA75 /* BridgeController.swift in Sources */,
 				C5AD2DAA98912DBBAE09D8B4 /* BridgeModels.swift in Sources */,
 				A023EBD4EF9FF5F9218A7D88 /* BridgeSettingsStore.swift in Sources */,
 				E7FB21B5794A56DF82017D2B /* BridgeURL.swift in Sources */,
+				B10000010000000000000007 /* CodeSnippetView.swift in Sources */,
 				00D035F4CCE176BD3E53D4F1 /* CodexRemoteApp.swift in Sources */,
+				B10000010000000000000008 /* CommandChipRow.swift in Sources */,
 				E40CD8AF5A821107D17DC933 /* ConnectView.swift in Sources */,
+				B10000010000000000000009 /* DiffSnippetView.swift in Sources */,
+				B10000010000000000000005 /* HTMLArtifactPreview.swift in Sources */,
+				B10000010000000000000002 /* HTMLArtifactSanitizer.swift in Sources */,
 				CE4B2299A21F42EC42D977DC /* KeychainStore.swift in Sources */,
 				64937DC3868BD92900DFA9C1 /* RPCValue.swift in Sources */,
 				EB157ECD8D5CD2F313743E29 /* RPCWebSocketClient.swift in Sources */,
@@ -223,7 +333,27 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E20000010000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B20000010000000000000001 /* ArtifactParserTests.swift in Sources */,
+				B20000010000000000000002 /* BridgeControllerTests.swift in Sources */,
+				B20000010000000000000003 /* BridgeURLTests.swift in Sources */,
+				B20000010000000000000004 /* HTMLArtifactSanitizerTests.swift in Sources */,
+				B20000010000000000000005 /* RPCValueTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		E20000010000000000000004 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5C6152924FE6EC6FE4049E1E /* CodexRemote */;
+			targetProxy = E20000010000000000000003 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		32614D2C674A5F294F6F89F8 /* Debug */ = {
@@ -278,11 +408,9 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				INFOPLIST_FILE = CodexRemote/Resources/Info.plist;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_NAME = CodexRemote;
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -336,10 +464,8 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				INFOPLIST_FILE = CodexRemote/Resources/Info.plist;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
-				PRODUCT_NAME = CodexRemote;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
@@ -360,6 +486,7 @@
 					"@executable_path/Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.CodexRemote;
+				PRODUCT_NAME = CodexRemote;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -378,10 +505,51 @@
 					"@executable_path/Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.CodexRemote;
+				PRODUCT_NAME = CodexRemote;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
+		};
+		F20000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.CodexRemoteTests;
+				PRODUCT_NAME = CodexRemoteTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CodexRemote.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CodexRemote";
+			};
+			name = Debug;
+		};
+		F20000010000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.CodexRemoteTests;
+				PRODUCT_NAME = CodexRemoteTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CodexRemote.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CodexRemote";
+			};
+			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
@@ -400,6 +568,15 @@
 			buildConfigurations = (
 				32614D2C674A5F294F6F89F8 /* Debug */,
 				E5A05AF578A1EB6B112E919E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F20000010000000000000003 /* Build configuration list for PBXNativeTarget "CodexRemoteTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F20000010000000000000001 /* Debug */,
+				F20000010000000000000002 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
