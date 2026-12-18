@@ -183,6 +183,7 @@ struct ArtifactDetailView: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
                         .background(.white.opacity(0.10), in: Capsule())
+                        .opacity(actionDisabledReason == nil ? 1 : 0.45)
                         .disabled(actionDisabledReason != nil)
                     }
                 }

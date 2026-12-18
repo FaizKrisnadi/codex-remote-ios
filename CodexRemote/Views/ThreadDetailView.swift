@@ -11,6 +11,7 @@ struct ThreadDetailView: View {
     @State private var selectedMode: ComposerMode = .default
     @State private var selectedModel = ""
     @State private var selectedEffort: ComposerEffort = .medium
+    @State private var selectedArtifact: BridgeArtifact?
 
     private var detail: BridgeThreadDetail? {
         controller.threadDetails[threadID]
@@ -68,8 +69,21 @@ struct ThreadDetailView: View {
                                 emptyState
                             } else {
                                 ForEach(messages) { message in
-                                    TimelineMessageRow(message: message)
-                                        .id(message.id)
+                                    TimelineMessageRow(
+                                        message: message,
+                                        actionDisabledReason: artifactActionDisabledReason,
+                                        onOpenArtifact: { artifact in
+                                            selectedArtifact = artifact
+                                        },
+                                        onArtifactAction: { artifact, action in
+                                            performArtifactAction(
+                                                artifact: artifact,
+                                                action: action,
+                                                payload: action.payload
+                                            )
+                                        }
+                                    )
+                                    .id(message.id)
                                 }
                             }
 
@@ -111,6 +125,23 @@ struct ThreadDetailView: View {
                 return
             }
             selectedEffort = fallback
+        }
+        .sheet(item: $selectedArtifact) { artifact in
+            ArtifactDetailView(
+                artifact: artifact,
+                actionDisabledReason: artifactActionDisabledReason,
+                onClose: {
+                    selectedArtifact = nil
+                },
+                onPerformAction: { action, editedBody in
+                    performArtifactAction(
+                        artifact: artifact,
+                        action: action,
+                        payload: editedBody,
+                        dismissSheetOnSuccess: true
+                    )
+                }
+            )
         }
         .toolbar(.hidden, for: .navigationBar)
         .preferredColorScheme(.dark)
@@ -330,6 +361,81 @@ struct ThreadDetailView: View {
         }
     }
 
+    private var artifactActionDisabledReason: String? {
+        if readOnlyMode {
+            return "Read-only mode is enabled. Disable it in Session to run artifact actions."
+        }
+        if controller.connectionState != .connected {
+            return "Connect to the bridge to run artifact actions."
+        }
+        return controller.blockedThreadMessage(threadID: threadID)
+    }
+
+    private func performArtifactAction(
+        artifact: BridgeArtifact,
+        action: BridgeArtifactAction,
+        payload: String,
+        dismissSheetOnSuccess: Bool = false
+    ) {
+        guard artifactActionDisabledReason == nil, !readOnlyMode else {
+            return
+        }
+
+        let trimmedPayload = payload.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedPayload.isEmpty else {
+            return
+        }
+
+        let prompt = artifactActionPrompt(artifact: artifact, action: action, payload: trimmedPayload)
+        let authReason = artifactAuthReason(for: action)
+
+        Task {
+            let authorized = await appModel.authorizeSensitiveAction(reason: authReason)
+            guard authorized else { return }
+
+            let sent = await controller.sendMessage(
+                to: threadID,
+                text: prompt,
+                model: selectedModelOption?.id,
+                effort: selectedEffort.rawValue,
+                collaborationMode: selectedMode.rawValue
+            )
+            if sent && dismissSheetOnSuccess {
+                selectedArtifact = nil
+            }
+        }
+    }
+
+    private func artifactAuthReason(for action: BridgeArtifactAction) -> String {
+        switch action.kind {
+        case .run:
+            return "Authorize running an artifact command in Codex."
+        case .apply:
+            return "Authorize applying a diff artifact in Codex."
+        case .send:
+            return "Authorize sending an artifact payload to Codex."
+        }
+    }
+
+    private func artifactActionPrompt(
+        artifact: BridgeArtifact,
+        action: BridgeArtifactAction,
+        payload: String
+    ) -> String {
+        switch action.kind {
+        case .run:
+            return "Run this command:\n```bash\n\(payload)\n```"
+        case .apply:
+            return "Apply this patch:\n```diff\n\(payload)\n```"
+        case .send:
+            if let language = artifact.language?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !language.isEmpty {
+                return "Use this \(language) snippet:\n```\(language)\n\(payload)\n```"
+            }
+            return payload
+        }
+    }
+
     private func initializeComposerDefaultsIfNeeded() {
         if selectedModel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
             !availableModels.contains(where: { $0.id == selectedModel }) {
@@ -346,8 +452,44 @@ struct ThreadDetailView: View {
 
 private struct TimelineMessageRow: View {
     let message: BridgeMessage
+    let actionDisabledReason: String?
+    let onOpenArtifact: (BridgeArtifact) -> Void
+    let onArtifactAction: (BridgeArtifact, BridgeArtifactAction) -> Void
 
-    @ViewBuilder var body: some View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if shouldShowPrimaryRow {
+                primaryRow
+            }
+
+            if !message.artifacts.isEmpty {
+                ForEach(message.artifacts) { artifact in
+                    ArtifactCardView(
+                        artifact: artifact,
+                        actionDisabledReason: actionDisabledReason,
+                        onOpen: { onOpenArtifact(artifact) },
+                        onAction: { action in onArtifactAction(artifact, action) }
+                    )
+                }
+            }
+        }
+    }
+
+    private var shouldShowPrimaryRow: Bool {
+        guard !message.artifacts.isEmpty else {
+            return true
+        }
+
+        switch kind {
+        case .command, .tool, .fileChange:
+            return false
+        case .user, .assistant, .system:
+            return true
+        }
+    }
+
+    @ViewBuilder
+    private var primaryRow: some View {
         switch kind {
         case .command(let command, let successful):
             commandCard(command: command, successful: successful)

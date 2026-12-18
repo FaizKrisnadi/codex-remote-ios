@@ -54,8 +54,9 @@ final class AppModel {
             return
         }
 
-        if normalizedURL.scheme == "http", let host = normalizedURL.host, !BridgeURL.isLikelyPrivateNetworkHost(host) {
-            warningMessage = "This is HTTP on a non-private host. Use Tailscale/private LAN only."
+        if BridgeURL.isCleartextDisallowed(for: normalizedURL) {
+            errorMessage = "Cleartext HTTP/WS is blocked on non-private hosts to protect your bridge token. Use https:// or a Tailscale/private LAN address."
+            return
         }
 
         // Fast HTTP preflight to distinguish unreachable network from RPC/auth issues.
@@ -197,21 +198,20 @@ final class AppModel {
     }
 
     private func probeBridgeHealth(baseURL: URL) async throws {
-        var healthURL = baseURL
-        if healthURL.path.isEmpty || healthURL.path == "/" {
-            healthURL.append(path: "health")
-        } else {
-            healthURL.append(path: "health")
-        }
+        let healthURL = baseURL.appending(path: "health")
 
         var request = URLRequest(url: healthURL)
         request.httpMethod = "GET"
         request.timeoutInterval = 6
 
-        let configuration = URLSessionConfiguration.default
+        let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 6
         configuration.timeoutIntervalForResource = 10
+        configuration.waitsForConnectivity = false
         let session = URLSession(configuration: configuration)
+        defer {
+            session.finishTasksAndInvalidate()
+        }
 
         let (_, response) = try await session.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {

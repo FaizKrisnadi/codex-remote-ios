@@ -97,6 +97,11 @@ detect_device_selector() {
 require_cmd xcodebuild
 require_cmd xcrun
 
+if command -v xcodegen >/dev/null 2>&1 && [[ -f "$ROOT_DIR/project.yml" ]]; then
+  echo "==> Refreshing Xcode project with xcodegen..."
+  (cd "$ROOT_DIR" && xcodegen generate)
+fi
+
 if [[ -z "$DEVICE_SELECTOR" ]]; then
   if ! DEVICE_SELECTOR="$(detect_device_selector)"; then
     echo "No connected physical iPhone/iPad detected." >&2

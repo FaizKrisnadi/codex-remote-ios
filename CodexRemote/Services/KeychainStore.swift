@@ -17,20 +17,35 @@ enum KeychainStore {
         ]
 
         let existing = SecItemCopyMatching(query as CFDictionary, nil)
-        if existing == errSecSuccess {
+        switch existing {
+        case errSecSuccess:
             let status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
             guard status == errSecSuccess else {
-                throw NSError(domain: "KeychainStore", code: Int(status), userInfo: [NSLocalizedDescriptionKey: "Failed to update keychain item"])
+                throw NSError(
+                    domain: "KeychainStore",
+                    code: Int(status),
+                    userInfo: [NSLocalizedDescriptionKey: "Failed to update keychain item (OSStatus \(status))"]
+                )
             }
             return
-        }
+        case errSecItemNotFound:
+            var item = query
+            item.merge(attributes) { _, new in new }
 
-        var item = query
-        item.merge(attributes) { _, new in new }
-
-        let status = SecItemAdd(item as CFDictionary, nil)
-        guard status == errSecSuccess else {
-            throw NSError(domain: "KeychainStore", code: Int(status), userInfo: [NSLocalizedDescriptionKey: "Failed to save keychain item"])
+            let status = SecItemAdd(item as CFDictionary, nil)
+            guard status == errSecSuccess else {
+                throw NSError(
+                    domain: "KeychainStore",
+                    code: Int(status),
+                    userInfo: [NSLocalizedDescriptionKey: "Failed to save keychain item (OSStatus \(status))"]
+                )
+            }
+        default:
+            throw NSError(
+                domain: "KeychainStore",
+                code: Int(existing),
+                userInfo: [NSLocalizedDescriptionKey: "Failed to query keychain item (OSStatus \(existing))"]
+            )
         }
     }
 

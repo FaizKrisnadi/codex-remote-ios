@@ -27,11 +27,20 @@ else
 fi
 
 secret_regex='BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|sk-[A-Za-z0-9]{20,}|([A-Za-z_]*(TOKEN|API_KEY|SECRET|PASSWORD))[[:space:]]*=[[:space:]]*[^[:space:]]{16,}'
-if rg -n -I --hidden --glob '!.git/*' -e "$secret_regex" . >/tmp/public_safe_check_secrets.txt; then
+secret_scan_status=0
+if command -v rg >/dev/null 2>&1; then
+  rg -n -I --hidden --glob '!.git/*' -e "$secret_regex" . >/tmp/public_safe_check_secrets.txt || secret_scan_status=$?
+else
+  grep -rnEI --exclude-dir=.git -e "$secret_regex" . >/tmp/public_safe_check_secrets.txt || secret_scan_status=$?
+fi
+
+if [[ "$secret_scan_status" -eq 0 ]]; then
   fail "Potential secret-like patterns found. Review matches below."
   cat /tmp/public_safe_check_secrets.txt >&2
-else
+elif [[ "$secret_scan_status" -eq 1 ]]; then
   pass "No secret-like patterns detected by heuristic scan"
+else
+  fail "Secret scan command failed with exit code $secret_scan_status."
 fi
 rm -f /tmp/public_safe_check_secrets.txt
 

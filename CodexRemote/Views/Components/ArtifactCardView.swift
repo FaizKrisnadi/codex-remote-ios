@@ -118,6 +118,7 @@ struct ArtifactCardView: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .background(.white.opacity(0.10), in: Capsule())
+                .opacity(actionDisabledReason == nil ? 1 : 0.45)
                 .disabled(actionDisabledReason != nil)
             }
         }
